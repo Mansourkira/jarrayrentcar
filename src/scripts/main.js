@@ -11,6 +11,7 @@ import { EN, AR, DYN } from "../data/i18n.js";
   let lang = "fr";
   try { const l = localStorage.getItem("lang"); if (LANGS.includes(l)) lang = l; } catch {}
   const t = () => DYN[lang];
+  const GL = { fr: { photos: "photos" }, en: { photos: "photos" }, ar: { photos: "صور" } };
   const carById = (id) => CARS.find((c) => c.id === id);
   const root = document.documentElement;
   let hero = null; // 3D hero controls (theme / direction), set once the scene has loaded
@@ -114,15 +115,17 @@ import { EN, AR, DYN } from "../data/i18n.js";
 
   function renderCars() {
     const d = t();
-    const list = CARS.filter((c) => filter === "all" || c.category === filter);
+    const list = CARS.filter((c) => c.active !== false && (filter === "all" || c.category === filter));
     $("#carCount").textContent = `${list.length} ${d.cars}`;
     $("#carGrid").innerHTML = list.map((c, i) => {
       const on = c.id === form.car.value;
+      const n = (c.gallery || []).length;
       return `
       <article class="car${on ? " is-selected" : ""}" style="animation-delay:${i * 50}ms">
-        <div class="car__img">
+        <div class="car__img${n > 1 ? " has-gallery" : ""}"${n > 1 ? ` data-gallery="${c.id}" role="button" tabindex="0" aria-label="${GL[lang].photos} — ${c.name}"` : ""}>
           <img src="${c.image}" alt="${c.name}" loading="lazy">
           <span class="car__tag">${d.cat[c.category]}</span>
+          ${n > 1 ? `<span class="car__photos">📷 ${n} ${GL[lang].photos}</span>` : ""}
         </div>
         <div class="car__body">
           <h3>${c.name}</h3>
@@ -161,13 +164,69 @@ import { EN, AR, DYN } from "../data/i18n.js";
 
   $("#carGrid").addEventListener("click", (e) => {
     const btn = e.target.closest("[data-book]");
-    if (btn) selectCar(btn.dataset.book);
+    if (btn) return selectCar(btn.dataset.book);
+    const g = e.target.closest("[data-gallery]");
+    if (g) openGallery(g.dataset.gallery);
   });
+  $("#carGrid").addEventListener("keydown", (e) => {
+    const g = e.target.closest("[data-gallery]");
+    if (g && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); openGallery(g.dataset.gallery); }
+  });
+
+  // ---------- Photo gallery dialog ----------
+  const dlg = document.createElement("dialog");
+  dlg.className = "gallery";
+  dlg.innerHTML = `<button class="gallery__x" type="button" data-x aria-label="Close">×</button>
+    <h3 class="gallery__title"></h3>
+    <div class="gallery__stage"><button class="gallery__nav prev" type="button" data-prev aria-label="Previous">‹</button>
+      <img class="gallery__img" alt=""><button class="gallery__nav next" type="button" data-next aria-label="Next">›</button></div>
+    <div class="gallery__thumbs"></div>`;
+  document.body.append(dlg);
+  let gCar = null, gIdx = 0;
+  function showPhoto(i) {
+    const list = gCar.gallery;
+    gIdx = (i + list.length) % list.length;
+    const img = $(".gallery__img", dlg);
+    img.src = list[gIdx];
+    img.alt = `${gCar.name} ${gIdx + 1}/${list.length}`;
+    $$(".gallery__thumbs button", dlg).forEach((b, k) => b.classList.toggle("is-on", k === gIdx));
+  }
+  function openGallery(id) {
+    gCar = carById(id);
+    if (!gCar) return;
+    $(".gallery__title", dlg).textContent = gCar.name;
+    $(".gallery__thumbs", dlg).innerHTML = gCar.gallery
+      .map((src, k) => `<button type="button" data-i="${k}"><img src="${src}" alt="" loading="lazy"></button>`).join("");
+    dlg.dir = root.dir;
+    showPhoto(0);
+    dlg.showModal();
+  }
+  dlg.addEventListener("click", (e) => {
+    if (e.target === dlg || e.target.closest("[data-x]")) return dlg.close();
+    if (e.target.closest("[data-prev]")) return showPhoto(gIdx - 1);
+    if (e.target.closest("[data-next]")) return showPhoto(gIdx + 1);
+    const th = e.target.closest("[data-i]");
+    if (th) showPhoto(+th.dataset.i);
+  });
+  dlg.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowLeft") showPhoto(gIdx + (root.dir === "rtl" ? 1 : -1));
+    if (e.key === "ArrowRight") showPhoto(gIdx + (root.dir === "rtl" ? -1 : 1));
+  });
+
+  // ---------- Live prices (set by the owner in the admin) ----------
+  fetch("/api/cars").then((r) => (r.ok ? r.json() : null)).then((data) => {
+    if (!data) return;
+    data.cars.forEach((l) => {
+      const c = carById(l.id);
+      if (c) Object.assign(c, { price: l.price, deposit: l.deposit, active: l.active });
+    });
+    renderCars(); fillCarSelect(); updateSummary();
+  }).catch(() => {});
 
   function fillCarSelect() {
     const current = form.car.value;
     form.car.innerHTML = `<option value="">${t().select}</option>` +
-      CARS.map((c) => `<option value="${c.id}">${c.name} — ${c.price} ${AGENCY.currency}</option>`).join("");
+      CARS.filter((c) => c.active !== false).map((c) => `<option value="${c.id}">${c.name} — ${c.price} ${AGENCY.currency}</option>`).join("");
     form.car.value = current;
   }
 

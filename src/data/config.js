@@ -39,7 +39,8 @@ export const LOCATIONS = [
   "Livraison à l'hôtel",
 ];
 
-// Cars — photos live in public/cars. Prices are DT per day. `deposit` = caution (DT).
+// Cars — `price`/`deposit` here are only defaults: the live values are edited in the admin page (stored in the database).
+// `gallery` = all photos shown in the photo viewer (first one = card image). Photos live in public/cars. Prices are DT per day. `deposit` = caution (DT).
 // category: "eco" | "compact" | "suv" | "premium"   ·   fuel is optional ("essence" | "diesel")
 export const CARS = [
   {
@@ -48,6 +49,7 @@ export const CARS = [
     category: "eco",
     price: 100, deposit: 1000,
     image: "/cars/picanto-bm.jpg",
+    gallery: ["/cars/picanto-bm.jpg", "/cars/gallery/picanto-bm-2.jpg", "/cars/gallery/picanto-bm-3.jpg"],
     seats: 5, doors: 5, gearbox: "manual", ac: true,
   },
   {
@@ -56,6 +58,7 @@ export const CARS = [
     category: "eco",
     price: 110, deposit: 1000,
     image: "/cars/picanto-bo.jpg",
+    gallery: ["/cars/picanto-bo.jpg", "/cars/gallery/picanto-bo-2.jpg", "/cars/gallery/picanto-bo-3.jpg"],
     seats: 5, doors: 5, gearbox: "auto", ac: true,
   },
   {
@@ -64,6 +67,7 @@ export const CARS = [
     category: "compact",
     price: 130, deposit: 1500,
     image: "/cars/clio5-bm.jpg",
+    gallery: ["/cars/clio5-bm.jpg", "/cars/gallery/clio5-bm-2.jpg", "/cars/gallery/clio5-bm-3.jpg", "/cars/gallery/clio5-bm-4.jpg", "/cars/gallery/clio5-bm-5.jpg", "/cars/gallery/clio5-bm-6.jpg"],
     seats: 5, doors: 5, gearbox: "manual", ac: true,
   },
   {
@@ -72,6 +76,7 @@ export const CARS = [
     category: "premium",
     price: 170, deposit: 2000,
     image: "/cars/shine-bm.jpg",
+    gallery: ["/cars/shine-bm.jpg", "/cars/gallery/shine-bm-2.jpg", "/cars/gallery/shine-bm-3.jpg"],
     seats: 5, doors: 4, gearbox: "manual", ac: true,
   },
   {
@@ -80,6 +85,7 @@ export const CARS = [
     category: "premium",
     price: 200, deposit: 3000,   // full-option version
     image: "/cars/shine-bo.jpg",
+    gallery: ["/cars/shine-bo.jpg", "/cars/gallery/shine-bo-2.jpg"],
     seats: 5, doors: 4, gearbox: "auto", ac: true,
   },
   {
@@ -89,6 +95,7 @@ export const CARS = [
     category: "premium",
     price: 180, deposit: 2000,
     image: "/cars/emgrand-bm.jpg",
+    gallery: ["/cars/emgrand-bm.jpg", "/cars/gallery/emgrand-bm-2.jpg", "/cars/gallery/emgrand-bm-3.jpg"],
     seats: 5, doors: 4, gearbox: "manual", ac: true,
   },
 ];

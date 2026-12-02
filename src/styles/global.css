@@ -351,3 +351,23 @@ html[data-theme="light"][dir="rtl"] .top::after { background: linear-gradient(27
 [dir="rtl"] .fleet { flex-direction: row-reverse; } /* keep the booking form on the right in Arabic */
 
 .credit { font-size: .75rem; opacity: .7; }
+
+/* ---------- Car photo gallery ---------- */
+.car__img.has-gallery { cursor: zoom-in; }
+.car__photos { position: absolute; bottom: 10px; left: 12px; background: rgba(11,22,32,.78); color: #fff; border-radius: 999px; padding: 4px 10px; font-size: .75rem; font-weight: 700; backdrop-filter: blur(4px); }
+[dir="rtl"] .car__photos { left: auto; right: 12px; }
+.gallery { border: 0; padding: 18px; border-radius: 18px; width: min(920px, 94vw); max-height: 94vh; background: #0f1d29; color: #fff; overflow: auto; }
+.gallery::backdrop { background: rgba(4,10,16,.82); backdrop-filter: blur(3px); }
+.gallery__title { margin: 0 40px 12px 0; font-size: 1.1rem; }
+[dir="rtl"] .gallery__title { margin: 0 0 12px 40px; }
+.gallery__x { position: absolute; top: 10px; right: 12px; width: 36px; height: 36px; border-radius: 50%; border: 0; background: rgba(255,255,255,.12); color: #fff; font-size: 1.5rem; line-height: 1; cursor: pointer; }
+[dir="rtl"] .gallery__x { right: auto; left: 12px; }
+.gallery__stage { position: relative; background: #000; border-radius: 12px; overflow: hidden; }
+.gallery__img { display: block; width: 100%; max-height: 62vh; object-fit: contain; }
+.gallery__nav { position: absolute; top: 50%; transform: translateY(-50%); width: 42px; height: 42px; border-radius: 50%; border: 0; background: rgba(11,22,32,.7); color: #fff; font-size: 1.6rem; cursor: pointer; }
+.gallery__nav.prev { left: 10px; } .gallery__nav.next { right: 10px; }
+[dir="rtl"] .gallery__nav { transform: translateY(-50%) scaleX(-1); }
+.gallery__thumbs { display: flex; gap: 8px; margin-top: 12px; overflow-x: auto; padding-bottom: 4px; }
+.gallery__thumbs button { flex: 0 0 auto; padding: 0; border: 2px solid transparent; border-radius: 8px; background: none; cursor: pointer; opacity: .6; }
+.gallery__thumbs button.is-on { border-color: #5fd0d8; opacity: 1; }
+.gallery__thumbs img { display: block; width: 84px; height: 54px; object-fit: cover; border-radius: 6px; }
