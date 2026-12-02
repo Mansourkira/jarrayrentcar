@@ -67,10 +67,27 @@ export const CARS = [
     seats: 5, doors: 5, gearbox: "manual", ac: true,
   },
   {
+    id: "shine-bm",
+    name: "Dongfeng Shine",
+    category: "premium",
+    price: 170, deposit: 2000,
+    image: "/cars/shine-bm.jpg",
+    seats: 5, doors: 4, gearbox: "manual", ac: true,
+  },
+  {
+    id: "shine-bo",
+    name: "Dongfeng Shine",
+    category: "premium",
+    price: 200, deposit: 3000,   // full-option version
+    image: "/cars/shine-bo.jpg",
+    seats: 5, doors: 4, gearbox: "auto", ac: true,
+  },
+  {
+    // Photo: stock picture (Wikimedia Commons, CC BY-SA 4.0), credited in the footer
     id: "emgrand-bm",
     name: "Geely Emgrand",
     category: "premium",
-    price: 160, deposit: 2000,
+    price: 180, deposit: 2000,
     image: "/cars/emgrand-bm.jpg",
     seats: 5, doors: 4, gearbox: "manual", ac: true,
   },
