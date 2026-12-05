@@ -81,20 +81,69 @@ async function createBooking(request, env) {
 }
 
 // ---------- Admin ----------
-function authorized(request, env) {
-  if (!env.ADMIN_PASSWORD) return false;
-  const h = request.headers.get("authorization") || "";
-  if (!h.startsWith("Basic ")) return false;
-  let pass = "";
-  try { pass = atob(h.slice(6)).split(":").slice(1).join(":"); } catch { return false; }
-  const a = new TextEncoder().encode(pass), b = new TextEncoder().encode(env.ADMIN_PASSWORD);
-  if (a.length !== b.length) return false;
-  let d = 0;
-  for (let i = 0; i < a.length; i++) d |= a[i] ^ b[i];
+// Login with a signed session cookie. The signing key is derived from ADMIN_PASSWORD,
+// so changing the password logs everybody out.
+const SESSION_DAYS = 30;
+const enc = new TextEncoder();
+const adminUser = (env) => (env.ADMIN_USER || "admin").toLowerCase();
+
+function safeEqual(x, y) {
+  const a = enc.encode(String(x)), b = enc.encode(String(y));
+  let d = a.length ^ b.length;
+  for (let i = 0; i < Math.max(a.length, b.length); i++) d |= (a[i] || 0) ^ (b[i] || 0);
   return d === 0;
 }
-const deny = () =>
-  new Response("Mot de passe requis", { status: 401, headers: { "www-authenticate": 'Basic realm="Jarray Rent Car admin"' } });
+async function sign(env, msg) {
+  const key = await crypto.subtle.importKey("raw", enc.encode("jrc-session:" + env.ADMIN_PASSWORD), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const sig = await crypto.subtle.sign("HMAC", key, enc.encode(msg));
+  return btoa(String.fromCharCode(...new Uint8Array(sig))).replace(/[+/=]/g, (c) => ({ "+": "-", "/": "_", "=": "" }[c]));
+}
+async function authorized(request, env) {
+  if (!env.ADMIN_PASSWORD) return false;
+  const m = (request.headers.get("cookie") || "").match(/(?:^|;\s*)jrc_admin=([^;]+)/);
+  if (!m) return false;
+  const [exp, sig] = m[1].split(".");
+  if (!exp || !sig || Date.now() > Number(exp)) return false;
+  return safeEqual(sig, await sign(env, exp));
+}
+const cookie = (value, maxAge) => `jrc_admin=${value}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=${maxAge}`;
+
+function loginPage(error = "", status = 200) {
+  const html = `<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex"><title>Connexion — Jarray Rent Car</title><style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;font:15px system-ui,sans-serif;
+background:radial-gradient(circle at 30% 20%,#123247,#0b1620 60%);color:#fff;padding:20px}
+.card{width:100%;max-width:380px;background:#102231;border:1px solid #1e3a4f;border-radius:18px;padding:32px 28px;box-shadow:0 20px 60px rgba(0,0,0,.45)}
+.logo{width:64px;height:64px;border-radius:14px;object-fit:cover;display:block;margin:0 auto 14px}
+h1{margin:0 0 4px;font-size:1.35rem;text-align:center}p.sub{margin:0 0 24px;text-align:center;color:#8ea4b5}
+label{display:block;font-weight:600;margin:0 0 6px;font-size:.9rem}
+input{width:100%;padding:12px 14px;border-radius:10px;border:1.5px solid #2a4a60;background:#0b1620;color:#fff;font:inherit;margin-bottom:16px}
+input:focus{outline:0;border-color:#5fd0d8}
+button{width:100%;padding:13px;border:0;border-radius:10px;background:#0a8a94;color:#fff;font-weight:800;font-size:1rem;cursor:pointer}
+button:hover{background:#0ca0ab}.err{background:#4a1820;border:1px solid #8a2a36;color:#ffb3bc;padding:10px 12px;border-radius:10px;margin-bottom:16px;font-size:.9rem}
+</style></head><body><form class="card" method="post" action="/admin/login">
+<img class="logo" src="/images/logo.jpg" alt=""><h1>Jarray Rent Car</h1><p class="sub">Espace administration</p>
+${error ? `<div class="err">${esc(error)}</div>` : ""}
+<label for="u">Identifiant</label><input id="u" name="username" autocomplete="username" required autofocus>
+<label for="p">Mot de passe</label><input id="p" name="password" type="password" autocomplete="current-password" required>
+<button type="submit">Se connecter</button></form></body></html>`;
+  return new Response(html, { status, headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } });
+}
+
+async function login(request, env) {
+  const f = await request.formData();
+  const okUser = safeEqual(String(f.get("username") || "").trim().toLowerCase(), adminUser(env));
+  const okPass = env.ADMIN_PASSWORD && safeEqual(String(f.get("password") || ""), env.ADMIN_PASSWORD);
+  if (!okUser || !okPass) {
+    await new Promise((r) => setTimeout(r, 800)); // slow down guessing
+    return loginPage("Identifiant ou mot de passe incorrect.", 401);
+  }
+  const exp = String(Date.now() + SESSION_DAYS * 864e5);
+  return new Response(null, {
+    status: 303,
+    headers: { location: "/admin", "set-cookie": cookie(`${exp}.${await sign(env, exp)}`, SESSION_DAYS * 86400) },
+  });
+}
 
 const STATUS_LABEL = { new: "Nouvelle", confirmed: "Confirmée", cancelled: "Annulée" };
 const GEARBOX = { manual: "Manuelle", auto: "Automatique" };
@@ -144,7 +193,7 @@ async function adminPage(env, url) {
 
   const html = `<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex"><title>Admin — Jarray Rent Car</title><style>${PAGE_CSS}</style></head>
-<body><header><b>Jarray Rent Car · Administration</b><span><a href="#prix">Prix</a> · <a href="#resa">Réservations (${results.length})</a> · <a href="/admin.csv">Exporter CSV</a></span></header>
+<body><header><b>Jarray Rent Car · Administration</b><span><a href="#prix">Prix</a> · <a href="#resa">Réservations (${results.length})</a> · <a href="/admin.csv">Exporter CSV</a> · <a href="/admin/logout">Déconnexion</a></span></header>
 <main>
 <h2 id="prix">Prix et disponibilité des voitures</h2>
 <p class="hint">Les changements apparaissent sur le site en quelques secondes. « Disponible » décoché = la voiture est cachée du site.</p>
@@ -205,14 +254,24 @@ export default {
     // admin.<domain>: the root goes straight to the admin page
     if (url.hostname.startsWith("admin.") && pathname === "/") return Response.redirect(new URL("/admin", request.url).href, 302);
 
-    if (pathname === "/admin" || pathname === "/admin.csv" || pathname === "/admin/status" || pathname === "/admin/cars") {
-      if (!authorized(request, env)) return deny();
+    if (pathname === "/admin" || pathname === "/admin.csv" || pathname.startsWith("/admin/")) {
+      // CSRF guard: forms must come from this same origin
+      const o = request.headers.get("origin");
+      if (request.method === "POST" && o && o !== url.origin) return new Response("Forbidden", { status: 403 });
+
+      if (pathname === "/admin/login") {
+        if (request.method === "POST") return login(request, env);
+        return Response.redirect(new URL("/admin", request.url).href, 303);
+      }
+      if (pathname === "/admin/logout") {
+        return new Response(null, { status: 303, headers: { location: "/admin", "set-cookie": cookie("", 0) } });
+      }
+      if (!(await authorized(request, env))) {
+        return request.method === "GET" && pathname === "/admin" ? loginPage() : Response.redirect(new URL("/admin", request.url).href, 303);
+      }
       if (request.method === "GET" && pathname === "/admin") return adminPage(env, url);
       if (request.method === "GET" && pathname === "/admin.csv") return adminCsv(env);
       if (request.method === "POST") {
-        // CSRF guard: forms must come from this same origin
-        const o = request.headers.get("origin");
-        if (o && o !== url.origin) return new Response("Forbidden", { status: 403 });
         if (pathname === "/admin/status") return adminStatus(request, env);
         if (pathname === "/admin/cars") return adminCars(request, env);
       }
