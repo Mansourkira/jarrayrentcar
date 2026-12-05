@@ -122,7 +122,7 @@ import { EN, AR, DYN } from "../data/i18n.js";
       const n = (c.gallery || []).length;
       return `
       <article class="car${on ? " is-selected" : ""}" style="animation-delay:${i * 50}ms">
-        <div class="car__img${n > 1 ? " has-gallery" : ""}"${n > 1 ? ` data-gallery="${c.id}" role="button" tabindex="0" aria-label="${GL[lang].photos} — ${c.name}"` : ""}>
+        <div class="car__img${n > 0 ? " has-gallery" : ""}"${n > 0 ? ` data-gallery="${c.id}" role="button" tabindex="0" aria-label="${GL[lang].photos} — ${c.name}"` : ""}>
           <img src="${c.image}" alt="${c.name}" loading="lazy">
           <span class="car__tag">${d.cat[c.category]}</span>
           ${n > 1 ? `<span class="car__photos">📷 ${n} ${GL[lang].photos}</span>` : ""}
@@ -218,7 +218,7 @@ import { EN, AR, DYN } from "../data/i18n.js";
     if (!data) return;
     data.cars.forEach((l) => {
       const c = carById(l.id);
-      if (c) Object.assign(c, { price: l.price, deposit: l.deposit, active: l.active });
+      if (c) Object.assign(c, { price: l.price, deposit: l.deposit, active: l.active }, l.gallery ? { gallery: l.gallery, image: l.gallery[0] } : {});
     });
     renderCars(); fillCarSelect(); updateSummary();
   }).catch(() => {});

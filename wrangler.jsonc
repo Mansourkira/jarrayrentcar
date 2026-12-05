@@ -14,7 +14,7 @@
     "binding": "ASSETS",
     "not_found_handling": "404-page",
     // Only these paths hit the Worker; everything else is served straight from the static assets
-    "run_worker_first": ["/", "/api/*", "/admin", "/admin.csv", "/admin/*"]
+    "run_worker_first": ["/", "/api/*", "/media/*", "/admin", "/admin.csv", "/admin/*"]
   },
   "d1_databases": [
     {
